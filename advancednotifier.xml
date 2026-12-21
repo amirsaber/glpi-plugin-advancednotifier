@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root>
+    <name>Advanced Notifier - In-app notifications</name>
+    <key>advancednotifier</key>
+    <state>stable</state>
+    <logo>https://raw.githubusercontent.com/amirsaber/glpi-plugin-advancednotifier/main/pics/advancednotifier-logo.png</logo>
+    <description>
+        <short>
+            <en><![CDATA[In-app notification bell for GLPI — every action that touches you (ticket, change, problem, project task, mention, deadline) lands in a floating bell dropdown]]></en>
+            <nl><![CDATA[In-app notificatiebel voor GLPI — elke actie die jou raakt (ticket, wijziging, probleem, projecttaak, vermelding, deadline) komt binnen in een zwevende bel-dropdown]]></nl>
+            <fr><![CDATA[Cloche de notifications in-app pour GLPI — chaque action qui vous concerne (ticket, changement, probleme, tache de projet, mention, echeance) arrive dans une cloche flottante]]></fr>
+            <es><![CDATA[Campana de notificaciones in-app para GLPI — cada accion que te afecta (ticket, cambio, problema, tarea de proyecto, mencion, vencimiento) llega a una campana flotante]]></es>
+            <ja><![CDATA[GLPI 技術者のためのアプリ内通知ベル — あなたに関わるチケット・変更・問題・プロジェクトタスクについて、ベルでお知らせします。]]></ja>
+        </short>
+        <long>
+            <en><![CDATA[Notifier adds a real-time in-app notification bell to GLPI. The bell floats in the bottom-right of every page, can be minimized to a slim edge tab, and groups everything that happens on an item into a single row.
+
+Features:
+- Floating bell widget with unread badge, tab-title counter and optional desktop notifications + sound
+- Complete ITIL event coverage:
+  - Ticket / Change / Problem created, assigned, commented, status changed, updated, solution proposed
+  - New ITIL task or followup on an item where you are an actor
+  - Project task created, updated, or team-assigned
+  - Approval / validation requested and approval status changed
+  - Group assignments and group validators fan out to every member
+- @-mentions: being named in a followup, task or solution fires a dedicated mention bell, even when you are not an actor on the item. Supports GLPI's native rich-text mentions and plain @login
+- Deadline bells: a cron task warns assignees before time_to_resolve is reached and again when it is breached
+- Quick actions straight from the dropdown: take the ticket, change its status, or post a short followup without leaving the page
+- Snooze a notification for an hour, three hours, or until tomorrow
+- Turn any notification into a personal reminder with one click, so "I need to get back to this" survives marking it read
+- Drag the bell to any point on a snap grid; the spot is remembered per browser
+- Entity watch: technicians can opt in to a bell for every new ticket, change or problem created in an entity they have rights in, before anyone is assigned
+- Per-user preferences: opt out per ITIL type, per channel (assigned to me / assigned to my group / new in my entities) and per event type
+- Search and paginated "load more" inside the panel
+- Entity-aware: notifications respect GLPI entity visibility and disappear when an item is moved out of reach or deleted
+- Admin configuration page: retention, poll interval, page size, deadline lead time, global event toggles, and whether the self-service interface gets a bell
+- Automatic retention cleanup via cron so the notification table never grows unbounded
+- Efficient polling: hidden tabs stop polling, unchanged responses return a 304, and idle sessions back off automatically
+- Accessible: keyboard navigation, focus trapping, and prefers-reduced-motion support
+- Multi-language support: English, Dutch, French, Spanish]]></en>
+            <ja><![CDATA[通知ベルは、GLPI アプリ内にリアルタイム通知機能を追加します。すべてのページの右下にベルが浮かんで表示され、最小限のスリムなタブ表示に、アイテムに発生した内容をグループ化します。
+
+機能:
+- ベルのウィジェット。未読バッジ、タブのタイトルにカウンター、追加でデスクトップ通知と音
+- ITIL イベントを完璧にカバー :
+  - チケット・変更・問題の作成・割り当て・コメント・状態変更・更新・解決の提案
+  - 自分が関係するアイテムの 新しい ITIL タスクや回答
+  - プロジェクトタスクの作成・更新またはチームへの割り当て
+  - 承認・懸賞の要求、承認状態の変更
+  - グループへの割り当て・グループの検証は、メンバー全員に
+- @ メンション: アイテムの関係者でなくとも、回答やタスクまたは解決に名前が入っていると、ベルへのメンションを発生。GLPI 内蔵のリッチテキストでのメンション、単に @login としたメンションの両方に対応
+- 締切通知 : cron タスクが解決締切が迫ってきた際に通知し、締切を過ぎてしまった後に再度通知
+- ドロップダウンからのクイック操作 : ページを離れずに、チケットの割り当て、状態の変更、または短い回答を行う機能
+- 通知のスヌーズ : 1 時間後、3 時間後、翌朝を指定して通知を「スヌーズ」できます
+- ユーザー設定 : ITIL 種別、チャンネル別（自分への割り当て、自分のグループへの割り当て）、イベント種別に応じて、通知を受けない設定が可能
+- パネル内での検索とページ割した「もっと表示」
+- エンティティー考慮 : GLPI のエンティティーを尊重し、アイテムが権限外に移動されたり削除されたりした際に通知の表示・非表示を考慮
+- 管理者用構成ページ : 保持期間、チェック間隔、ページサイズ、締切事前通知期間、全体のイベントごと表示・非表示切り替え、そしてセルフサービス インターフェースにベルを設置するかどうか
+- cron での保持アイテム自動クリーンアップにより、通知テーブルの肥大化を防止
+- 効果的なチェック間隔 : 非表示タブではチェックを停止、変更のない場合は 304 で応答、アイドルセッションの自動停止
+- アクセシビリティー : キーボード操作、フォーカストラップ、動きを抑制した表示に対応
+- 多言語サポート : 英語、ドイツ語、フランス語、スペイン語、日本語
+]]></ja>
+
+        </long>
+    </description>
+    <homepage>https://github.com/amirsaber/glpi-plugin-advancednotifier</homepage>
+    <download>https://github.com/amirsaber/glpi-plugin-advancednotifier/releases</download>
+    <issues>https://github.com/amirsaber/glpi-plugin-advancednotifier/issues</issues>
+    <readme>https://raw.githubusercontent.com/amirsaber/glpi-plugin-advancednotifier/main/README.md</readme>
+    <authors>
+        <author>Amir Saber</author>
+        <author>DVBNL (upstream Notifier plugin)</author>
+    </authors>
+    <versions>
+        <version>
+            <num>1.2.1</num>
+            <compatibility>~10.0,~11.0</compatibility>
+            <download_url>https://github.com/amirsaber/glpi-plugin-advancednotifier/releases/download/v1.2.1/advancednotifier-1.2.1.zip</download_url>
+        </version>
+    </versions>
+    <langs>
+        <lang>en_GB</lang>
+        <lang>nl_NL</lang>
+        <lang>fr_FR</lang>
+        <lang>es_ES</lang>
+        <lang>ja_JP</lang>
+    </langs>
+    <license><![CDATA[GPL v3+]]></license>
+    <tags>
+        <en>
+            <tag>notifications</tag>
+            <tag>bell</tag>
+            <tag>alerts</tag>
+            <tag>mentions</tag>
+            <tag>technician</tag>
+            <tag>realtime</tag>
+            <tag>helpdesk</tag>
+        </en>
+    </tags>
+</root>

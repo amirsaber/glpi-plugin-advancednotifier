@@ -1,0 +1,27 @@
+{
+    "name": "amirsaber/glpi-plugin-advancednotifier",
+    "description": "In-app notification bell for GLPI technicians - every action that touches you appears in a dropdown next to your avatar. Fork of the Notifier plugin, extended with Notifier+ queues, filters and quick actions.",
+    "type": "glpi-plugin",
+    "license": "GPL-3.0-or-later",
+    "homepage": "https://github.com/amirsaber/glpi-plugin-advancednotifier",
+    "support": {
+        "issues": "https://github.com/amirsaber/glpi-plugin-advancednotifier/issues",
+        "source": "https://github.com/amirsaber/glpi-plugin-advancednotifier"
+    },
+    "authors": [
+        {
+            "name": "Amir Saber"
+        },
+        {
+            "name": "DVBNL (upstream Notifier plugin)"
+        }
+    ],
+    "require": {
+        "php": ">=8.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "GlpiPlugin\\Advancednotifier\\": "src/"
+        }
+    }
+}

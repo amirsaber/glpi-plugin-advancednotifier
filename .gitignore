@@ -1,0 +1,19 @@
+# Dependencies (none are committed for this plugin)
+/vendor/
+/node_modules/
+
+# IDE / editor
+.idea/
+.vscode/
+*.swp
+*~
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Local logs and build output
+*.log
+/build/
+/dist/
+*.zip
