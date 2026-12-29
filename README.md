@@ -25,6 +25,24 @@
 
 A bell docks beside the account menu where available and can be dragged elsewhere. Updates on items you can access appear in the bell, with a full page for filtering and reviewing them.
 
+## What Advanced Notifier adds
+
+Advanced Notifier keeps the full Notifier feature set (mentions, deadline warnings, personal notes, snooze, reminders, movable bell, entity watch, desktop notifications, per-event preferences and admin controls), adopts the queue and full-page workflow introduced by Notifier+, and adds improvements that exist in neither upstream plugin:
+
+- **New-reply ticket highlight** — ticket titles turn bold with a red dot when the other party replies. Role-aware (requester/observer vs assigned technician, direct or via group), ignores private replies and the user's own actions, clears when the ticket is opened, and works independently of the bell's read state.
+- **Current-page priority for replied tickets** — marked tickets move to the top of the visible page without changing the user's saved view or sort, and return to their normal position once opened.
+- **Requester quick replies** — a requester can post a quick followup from the bell without holding ticket-update rights. Each action checks its own GLPI right, and unavailable assign/status controls are hidden.
+- **Durable delivery** — optional queued delivery via `NotifierWorker` with retries and leases, delivery diagnostics, separate retention settings, and read-time access checks for the ticket and private source.
+- **Notifications page polish** — an explicit notice when the page is showing unread notifications only, plus a clean truncated entity breadcrumb with the full path in its tooltip.
+
+### Compared with upstream
+
+| Capability | Notifier | Notifier+ | Advanced Notifier |
+| --- | :---: | :---: | :---: |
+| Mentions, deadline warnings, personal notes, snooze, reminders, movable bell, entity watch, desktop alerts, per-event preferences, admin configuration | ✓ | — | ✓ |
+| Ticket queues, full notifications page, unassigned ticket / refused solution / entity transfer alerts, "Others" queue, per-queue sounds | — | ✓ | ✓ |
+| New-reply highlight, current-page priority, requester quick reply, durable outbox, read-time access checks, unread notice & entity breadcrumb | — | — | ✓ |
+
 ## Features
 
 Version 1.2 adds ticket queues, a **View all notifications** page, per-queue
