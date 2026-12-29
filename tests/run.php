@@ -560,6 +560,20 @@ check(
     ['can_update' => false, 'can_take' => false, 'can_followup' => true]
 );
 
+// ---------------------------------------------------------------- Deadline
+
+group('Deadline');
+
+$scanDeadlines = new ReflectionMethod(Notification::class, 'scanDeadlines');
+$scanDeadlines->setAccessible(true);
+check('an empty deadline scan produces no notifications', $scanDeadlines->invoke(null, 'Ticket', 60), 0);
+$deadlineQuery = end($DB->queries);
+check(
+    'deadline scan excludes solved, closed and waiting tickets',
+    $deadlineQuery['WHERE'][0]['NOT']['status'] ?? [],
+    [CommonITILObject::SOLVED, CommonITILObject::CLOSED, CommonITILObject::WAITING]
+);
+
 // ---------------------------------------------------------------- Endpoint
 
 group('Endpoint');

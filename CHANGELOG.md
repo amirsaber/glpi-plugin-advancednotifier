@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.3]
+
+- Deadline warnings now skip **Pending / Waiting** tickets, because pending pauses the SLA and defers the resolution deadline.
+- Deadline notifications are system-generated: they are stored with no actor and display as **System** instead of the cron/plugin account (such as `Plugin GLPI Inventory`).
+
 ## [1.2.2]
 
 - Ticket lists now mark ticket titles with a bold font and a small dot when the other party replied since you last opened the ticket: requesters/observers are marked for technician replies, and assigned technicians (direct or via an assigned group) for requester/observer replies. Replies by other technicians do not mark the ticket for technicians. Opening the ticket clears the marker.

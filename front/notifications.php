@@ -174,7 +174,10 @@ foreach (array_slice($groups, ($page - 1) * 25, 25) as $events) {
         echo '<td>' . $esc($cell) . '</td>';
     }
     echo '<td>' . $entity . '</td>';
-    foreach ([implode(', ', $requesterNames), $item::getTypeName(1), $row['actor_name'],
+    $actorName = $row['event'] === Notification::EVENT_DEADLINE
+        ? __('System', 'advancednotifier')
+        : (string)$row['actor_name'];
+    foreach ([implode(', ', $requesterNames), $item::getTypeName(1), $actorName,
         Notification::getEventLabel($row['event']), $detail] as $cell) {
         echo '<td>' . $esc($cell) . '</td>';
     }

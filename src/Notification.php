@@ -1977,8 +1977,8 @@ class Notification extends CommonDBTM
                 'is_read'    => (bool)$row['is_read'],
                 'channel'    => $row['channel'],
                 'category'   => self::category($row, $users_id),
-                'actor_name'   => self::formatActorName($row),
-                'actor_avatar' => self::actorAvatarUrl($row),
+                'actor_name'   => $row['event'] === self::EVENT_DEADLINE ? '' : self::formatActorName($row),
+                'actor_avatar' => $row['event'] === self::EVENT_DEADLINE ? '' : self::actorAvatarUrl($row),
                 // Epoch: browser and database need not share a timezone.
                 'created_ts' => (int)($row['created_ts'] ?? 0),
                 'can_update'   => $caps[$key]['can_update'],
@@ -2451,9 +2451,12 @@ class Notification extends CommonDBTM
             return 0;
         }
 
-        $closed = array_merge(
+        // Pending pauses the SLA (the resolution deadline is deferred), so
+        // waiting items must not fire deadline notifications.
+        $excluded = array_merge(
             $itemtype::getSolvedStatusArray(),
-            $itemtype::getClosedStatusArray()
+            $itemtype::getClosedStatusArray(),
+            [$itemtype::WAITING]
         );
 
         // Each negation is its own nested group: two 'NOT' keys in one
@@ -2463,7 +2466,7 @@ class Notification extends CommonDBTM
             'FROM'   => $table,
             'WHERE'  => [
                 'is_deleted' => 0,
-                ['NOT' => ['status' => $closed]],
+                ['NOT' => ['status' => $excluded]],
                 ['NOT' => ['time_to_resolve' => null]],
                 new QueryExpression(
                     '`time_to_resolve` <= NOW() + INTERVAL ' . (int)$leadMinutes . ' MINUTE'
@@ -2545,6 +2548,9 @@ class Notification extends CommonDBTM
                 'title'       => $title,
                 'message'     => $message,
                 'url'         => $itemtype::getFormURLWithID($id, false),
+                // Cron-generated event: never attribute it to whichever
+                // account happened to own the cron session.
+                'actor_users_id' => 0,
                 'delivery_key' => hash('sha256', implode(':', ['deadline', $itemtype, $id, $due, (int)$breached])),
             ]);
 
