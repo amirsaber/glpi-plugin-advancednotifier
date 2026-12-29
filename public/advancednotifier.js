@@ -545,7 +545,8 @@
             +   '<div class="notifier-bell-panel-footer">'
             +     '<button type="button" class="notifier-bell-markall"></button>'
             +     '<a class="notifier-view-all" href="' + escapeHtml(BASE_URL + '/front/notifications.php') + '">'
-            +       escapeHtml(T.viewAll) + '</a>'
+            +       '<i class="fas fa-list-ul" aria-hidden="true"></i> ' + escapeHtml(T.viewAll)
+            +     '</a>'
             +     '<button type="button" class="notifier-bell-settings" title="' + escapeHtml(T.settings) + '">'
             +       '<i class="fas fa-cog" aria-hidden="true"></i> ' + escapeHtml(T.settings)
             +     '</button>'
@@ -758,12 +759,15 @@
             var key = groupKey(item);
             if (!byKey[key]) {
                 byKey[key] = {
-                    key:      key,
-                    itemtype: item.itemtype,
-                    items_id: item.items_id,
-                    title:    item.title,
-                    url:      item.url,
-                    events:   []
+                    key:          key,
+                    itemtype:     item.itemtype,
+                    items_id:     item.items_id,
+                    title:        item.title,
+                    url:          item.url,
+                    can_update:   item.can_update !== false,
+                    can_take:     item.can_take !== false,
+                    can_followup: item.can_followup !== false,
+                    events:       []
                 };
                 order.push(key);
             }
@@ -1119,6 +1123,11 @@
             + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes());
     }
 
+    function hasQuickActions(group) {
+        if (!CFG.quick_actions_enabled || !CFG.statuses[group.itemtype]) return false;
+        return !!(group.can_update || group.can_followup);
+    }
+
     function buildGroupNode(group) {
         var unreadEvents = group.events.filter(function(e) { return !e.is_read; });
         var groupUnread  = unreadEvents.length > 0;
@@ -1161,7 +1170,7 @@
             +   '</div>'
             + '</div>'
             + '<div class="notifier-bell-item-actions">'
-            +   (batched || (CFG.quick_actions_enabled && CFG.statuses[group.itemtype]) ? expandButtonHtml(isExpanded) : '')
+            +   (batched || hasQuickActions(group) ? expandButtonHtml(isExpanded) : '')
             +   '<button type="button" class="notifier-more" aria-expanded="false" aria-label="' + escapeHtml(T.more) + '">•••</button>'
             +   '<span class="notifier-secondary">'
             +   remindButtonHtml(group)
@@ -1175,7 +1184,7 @@
             var drawer = document.createElement('div');
             drawer.className = 'notifier-bell-drawer';
 
-            if (CFG.quick_actions_enabled && CFG.statuses[group.itemtype]) {
+            if (hasQuickActions(group)) {
                 drawer.appendChild(buildQuickActions(group));
             }
 
@@ -1264,36 +1273,49 @@
             return '<option value="' + escapeHtml(s.id) + '">' + escapeHtml(s.label) + '</option>';
         }).join('');
 
+        var actions = '';
+        if (group.can_update) {
+            actions += ''
+                + '<div class="notifier-qa-row">'
+                +   (group.can_take
+                        ? '<button type="button" class="notifier-qa-btn" data-qa="take">'
+                            + '<i class="fas fa-user-check" aria-hidden="true"></i> ' + escapeHtml(T.actionTake)
+                            + '</button>'
+                        : '')
+                +   '<label class="notifier-qa-status">'
+                +     '<span class="notifier-visually-hidden">' + escapeHtml(T.actionStatus) + '</span>'
+                +     '<select class="notifier-qa-select" data-qa="status">'
+                +       '<option value="">' + escapeHtml(T.actionStatus) + '</option>'
+                +       options
+                +     '</select>'
+                +   '</label>'
+                + '</div>';
+        }
+        if (group.can_followup) {
+            actions += ''
+                + '<div class="notifier-qa-row">'
+                +   '<input type="text" class="notifier-qa-input" maxlength="500"'
+                +     ' placeholder="' + escapeHtml(T.followupPlaceholder) + '"'
+                +     ' aria-label="' + escapeHtml(T.actionFollowup) + '">'
+                +   '<button type="button" class="notifier-qa-btn notifier-qa-send" data-qa="followup">'
+                +     '<i class="fas fa-paper-plane" aria-hidden="true"></i> ' + escapeHtml(T.send)
+                +   '</button>'
+                + '</div>';
+        }
+
         box.innerHTML = ''
             + '<div class="notifier-qa-label">' + escapeHtml(T.quickActions) + '</div>'
-            + '<div class="notifier-qa-row">'
-            +   '<button type="button" class="notifier-qa-btn" data-qa="take">'
-            +     '<i class="fas fa-user-check" aria-hidden="true"></i> ' + escapeHtml(T.actionTake)
-            +   '</button>'
-            +   '<label class="notifier-qa-status">'
-            +     '<span class="notifier-visually-hidden">' + escapeHtml(T.actionStatus) + '</span>'
-            +     '<select class="notifier-qa-select" data-qa="status">'
-            +       '<option value="">' + escapeHtml(T.actionStatus) + '</option>'
-            +       options
-            +     '</select>'
-            +   '</label>'
-            + '</div>'
-            + '<div class="notifier-qa-row">'
-            +   '<input type="text" class="notifier-qa-input" maxlength="500"'
-            +     ' placeholder="' + escapeHtml(T.followupPlaceholder) + '"'
-            +     ' aria-label="' + escapeHtml(T.actionFollowup) + '">'
-            +   '<button type="button" class="notifier-qa-btn notifier-qa-send" data-qa="followup">'
-            +     '<i class="fas fa-paper-plane" aria-hidden="true"></i> ' + escapeHtml(T.send)
-            +   '</button>'
-            + '</div>'
+            + actions
             + '<div class="notifier-qa-feedback" hidden></div>';
 
         var input = box.querySelector('.notifier-qa-input');
-        input.value = state.drafts.get(group.key) || '';
-        input.addEventListener('input', function() {
-            if (input.value) state.drafts.set(group.key, input.value);
-            else state.drafts.delete(group.key);
-        });
+        if (input) {
+            input.value = state.drafts.get(group.key) || '';
+            input.addEventListener('input', function() {
+                if (input.value) state.drafts.set(group.key, input.value);
+                else state.drafts.delete(group.key);
+            });
+        }
         return box;
     }
 
@@ -2507,9 +2529,184 @@
         document.head.appendChild(style);
     }
 
+    // ------------------------------------------------------------------ unread reply marker
+
+    var REPLY_MAX_IDS  = 200;
+    var replyScanTimer = null;
+    var replySequence  = 0;
+
+    // Finds the ticket id and title link in a search-results row. Title is
+    // search option 1; tables without that column (or non-ticket tables) are
+    // ignored.
+    function replyHitForRow(table, row) {
+        var th = table.querySelector('thead th[data-searchopt-id="1"]');
+        if (!th) return null;
+
+        var index = 0;
+        for (var node = th; node.previousElementSibling; node = node.previousElementSibling) {
+            index++;
+        }
+        var cell = row.children[index];
+        if (!cell) return null;
+
+        var links = cell.querySelectorAll('a[href*="ticket.form.php"]');
+        for (var i = 0; i < links.length; i++) {
+            var match = /[?&]id=(\d+)/.exec(links[i].getAttribute('href') || '');
+            if (match) {
+                return { id: parseInt(match[1], 10), link: links[i], row: row, table: table };
+            }
+        }
+        return null;
+    }
+
+    function scanReplyRows() {
+        var hits = [];
+        var tables = document.querySelectorAll('table.search-results');
+        for (var t = 0; t < tables.length; t++) {
+            var rows = tables[t].querySelectorAll('tbody > tr');
+            for (var r = 0; r < rows.length; r++) {
+                var hit = replyHitForRow(tables[t], rows[r]);
+                if (hit) hits.push(hit);
+            }
+        }
+        return hits;
+    }
+
+    // Moves rows with an unread reply above the rest of the visible page,
+    // without touching the user's saved sort. The original server order is
+    // remembered per row so unread rows stay stable among themselves and the
+    // table returns to its normal order once the marker clears.
+    function pinReplyRows(tables) {
+        tables.forEach(function(table) {
+            var tbody = table.querySelector('tbody');
+            if (!tbody) return;
+
+            var rows = [];
+            for (var i = 0; i < tbody.children.length; i++) {
+                if (tbody.children[i].tagName === 'TR') rows.push(tbody.children[i]);
+            }
+            if (!rows.length) return;
+
+            rows.forEach(function(row, index) {
+                if (!row.hasAttribute('data-advnot-order')) {
+                    row.setAttribute('data-advnot-order', String(index));
+                }
+            });
+
+            var desired = rows.slice().sort(function(a, b) {
+                var aUnread = a.querySelector('a.advnot-unread-reply') ? 0 : 1;
+                var bUnread = b.querySelector('a.advnot-unread-reply') ? 0 : 1;
+                if (aUnread !== bUnread) return aUnread - bUnread;
+                return parseInt(a.getAttribute('data-advnot-order'), 10)
+                    - parseInt(b.getAttribute('data-advnot-order'), 10);
+            });
+
+            var changed = false;
+            for (var j = 0; j < rows.length; j++) {
+                if (rows[j] !== desired[j]) {
+                    changed = true;
+                    break;
+                }
+            }
+            if (!changed) return;
+
+            var fragment = document.createDocumentFragment();
+            desired.forEach(function(row) { fragment.appendChild(row); });
+            tbody.appendChild(fragment);
+        });
+    }
+
+    function applyReplyMarks(hits, unread) {
+        var tables = [];
+        hits.forEach(function(hit) {
+            if (unread[hit.id]) {
+                hit.link.classList.add('advnot-unread-reply');
+            } else {
+                hit.link.classList.remove('advnot-unread-reply');
+            }
+            if (tables.indexOf(hit.table) === -1) tables.push(hit.table);
+        });
+        pinReplyRows(tables);
+    }
+
+    function refreshReplyMarks() {
+        var hits = scanReplyRows();
+        if (!hits.length) return;
+
+        var ids = [];
+        hits.forEach(function(hit) {
+            if (ids.length < REPLY_MAX_IDS && ids.indexOf(hit.id) === -1) {
+                ids.push(hit.id);
+            }
+        });
+        if (!ids.length) return;
+
+        var sequence = ++replySequence;
+        request('replies.php', { tickets: ids.join(',') }).then(readJson).then(function(data) {
+            if (sequence !== replySequence) return;
+            var unread = {};
+            ((data && data.tickets) || []).forEach(function(id) {
+                unread[parseInt(id, 10)] = true;
+            });
+            applyReplyMarks(hits, unread);
+        }).catch(function() {
+            // The list keeps working without the marker.
+        });
+    }
+
+    function scheduleReplyRefresh() {
+        if (replyScanTimer) clearTimeout(replyScanTimer);
+        replyScanTimer = setTimeout(function() {
+            replyScanTimer = null;
+            refreshReplyMarks();
+        }, 120);
+    }
+
+    function installReplyMarks() {
+        scheduleReplyRefresh();
+
+        // GLPI 10 reloads search tables through jQuery AJAX and fires
+        // search_refresh on the results element; the observer also covers
+        // dashboards and other containers that swap the table directly.
+        if (window.jQuery) {
+            window.jQuery(document).on('ajaxComplete search_refresh', scheduleReplyRefresh);
+        }
+        if (window.MutationObserver && document.body) {
+            var observer = new MutationObserver(function(mutations) {
+                for (var i = 0; i < mutations.length; i++) {
+                    var mutation = mutations[i];
+                    var target = mutation.target;
+                    if (target.nodeType === 1 && target.closest
+                        && target.closest('.search-results, .ajax-container, .search-container')) {
+                        scheduleReplyRefresh();
+                        return;
+                    }
+                    for (var j = 0; j < mutation.addedNodes.length; j++) {
+                        var node = mutation.addedNodes[j];
+                        if (node.nodeType !== 1) continue;
+                        if ((node.matches && node.matches('.search-results, .ajax-container, .search-container'))
+                            || (node.querySelector && node.querySelector('.search-results'))) {
+                            scheduleReplyRefresh();
+                            return;
+                        }
+                    }
+                }
+            });
+            observer.observe(document.body, { childList: true, subtree: true });
+        }
+
+        // Back/Forward can restore the list from bfcache with the old marks.
+        window.addEventListener('pageshow', scheduleReplyRefresh);
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden) scheduleReplyRefresh();
+        });
+    }
+
     function boot() {
         BASE_URL  = resolveBaseUrl();
         baseTitle = document.title;
+
+        installReplyMarks();
 
         request('boot.php').then(readJson).then(applyBootstrap).catch(function() {
             // English fallbacks and default config; the bell still works.

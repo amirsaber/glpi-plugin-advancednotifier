@@ -89,11 +89,6 @@
     color: var(--notifier-text);
 }
 
-.notifier-view-all {
-    font-size: .8rem;
-    color: var(--notifier-primary);
-}
-
 [data-queue-count]:not(:empty) {
     color: var(--notifier-primary);
 }
@@ -1421,33 +1416,45 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
     padding: 10px 14px;
     border-top: 1px solid var(--notifier-border);
     background: var(--notifier-surface);
 }
 
+.notifier-view-all,
 .notifier-bell-settings {
     background: var(--notifier-surface);
     border: 1px solid var(--notifier-border);
     border-radius: 8px;
     color: var(--notifier-text);
     cursor: pointer;
+    font-family: inherit;
     font-size: 13px;
+    line-height: 1.2;
     padding: 7px 14px;
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    text-decoration: none;
+    white-space: nowrap;
     transition: border-color .12s ease, background .12s ease, color .12s ease;
 }
 
+.notifier-view-all i,
 .notifier-bell-settings i {
     color: var(--notifier-primary);
 }
 
+.notifier-view-all:hover,
+.notifier-view-all:focus-visible,
 .notifier-bell-settings:hover,
 .notifier-bell-settings:focus-visible {
     border-color: var(--notifier-primary);
     background: rgba(var(--notifier-primary-rgb), .06);
+    color: var(--notifier-text);
+    text-decoration: none;
     outline: 0;
 }
 
@@ -2046,6 +2053,12 @@
     }
     .notifier-bell-panel-footer {
         padding: 8px;
+        gap: 8px;
+    }
+    .notifier-view-all,
+    .notifier-bell-settings {
+        font-size: 12px;
+        padding: 6px 10px;
     }
     .notifier-pref-table tbody tr {
         display: block;
@@ -2121,4 +2134,21 @@
     .notifier-bell-wrap.has-arrival .notifier-bell-btn {
         animation: none;
     }
+}
+
+/* ====== Unread reply marker in ticket lists ====== */
+
+.search-results a.advnot-unread-reply {
+    font-weight: 700 !important;
+}
+
+.search-results a.advnot-unread-reply::after {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-inline-start: 6px;
+    border-radius: 50%;
+    background: var(--tblr-danger, var(--bs-danger, #dc3545));
+    vertical-align: middle;
 }

@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.2.2]
+
+- Ticket lists now mark ticket titles with a bold font and a small dot when the other party replied since you last opened the ticket: requesters/observers are marked for technician replies, and assigned technicians (direct or via an assigned group) for requester/observer replies. Replies by other technicians do not mark the ticket for technicians. Opening the ticket clears the marker.
+- Added the "Highlight ticket titles with new replies" setting under **Features** (on by default). Run the plugin upgrade to create the reply-view table; existing replies are not marked.
+- Tickets with a new reply are shown first in the visible list, without changing the user's saved view or sort; they return to their normal position once the ticket is opened.
+- The reply marker is independent of the bell's read state and clear-on-open preference.
+- The notification panel footer now spaces its actions and shows **View all notifications** as a secondary button matching **Settings**.
+- Quick actions now check each action's own rights: requesters can post a quick followup without holding ticket-update rights, and assign/status controls are hidden for users who cannot use them.
+- Turning off **New in my entities** now also hides new unassigned ticket notifications and stops the recent-unassigned suggestions, matching what the preference promises.
+- The full notifications page now shows a notice when it is listing unread notifications only, and the Entity column displays a clean truncated breadcrumb with the full path in its tooltip instead of raw HTML entities.
+
 ## [1.2.1]
 
 - Published the fork at https://github.com/amirsaber/glpi-plugin-advancednotifier; plugin website, download, issues and readme links now point to the new repository.

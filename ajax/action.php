@@ -27,7 +27,11 @@ if ($itemtype === '' || $items_id <= 0) {
     Endpoint::fail('bad_request', 400);
 }
 
-$item = QuickAction::loadWritable($itemtype, $items_id);
+// Followups use GLPI's followup rights (a requester may reply without
+// holding UPDATE on the ticket). Everything else needs ticket UPDATE.
+$item = $action === 'followup'
+    ? QuickAction::loadReadable($itemtype, $items_id)
+    : QuickAction::loadWritable($itemtype, $items_id);
 if (is_string($item)) {
     Endpoint::fail($item, $item === 'forbidden' ? 403 : 404);
 }

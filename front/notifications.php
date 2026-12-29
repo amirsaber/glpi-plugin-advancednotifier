@@ -76,6 +76,32 @@ $select = static function (string $name, array $options, $selected) use ($esc): 
     }
     echo '</select>';
 };
+$entityHtml = static function (int $entityId) use ($esc): string {
+    $full = html_entity_decode(
+        (string)Dropdown::getDropdownName('glpi_entities', $entityId),
+        ENT_QUOTES | ENT_HTML5,
+        'UTF-8'
+    );
+    $full = trim(str_replace("\u{00A0}", ' ', $full));
+    if ($full === '') {
+        return '';
+    }
+    $short = $full;
+    if (mb_strlen($full) > 36) {
+        $tail = [];
+        foreach (array_reverse(explode(' > ', $full)) as $part) {
+            $candidate = implode(' > ', array_merge([$part], $tail));
+            if ($tail && mb_strlen($candidate) > 36) {
+                break;
+            }
+            array_unshift($tail, $part);
+        }
+        $short = '... > ' . implode(' > ', $tail);
+    }
+    return '<span class="notifier-entity-path text-nowrap" title="' . $esc($full) . '">'
+        . '<i class="fas fa-layer-group text-muted me-1" aria-hidden="true"></i>'
+        . $esc($short) . '</span>';
+};
 
 echo '<div class="card"><div class="card-body"><h1>' . $esc($title) . '</h1>';
 echo '<nav class="nav nav-pills mb-3" aria-label="' . $esc($title) . '">';
@@ -95,6 +121,12 @@ foreach (['from' => __('From', 'advancednotifier'), 'to' => __('To', 'advancedno
 echo '<label class="form-check"><input class="form-check-input" type="checkbox" name="read" value="1"'
     . ($read ? ' checked' : '') . '> ' . $esc(__('Show read', 'advancednotifier')) . '</label>';
 echo '<button class="btn btn-primary">' . $esc(__('Filter', 'advancednotifier')) . '</button></form>';
+if (!$read) {
+    echo '<div class="alert alert-info notifier-unread-notice" role="status">'
+        . '<i class="fas fa-info-circle me-2" aria-hidden="true"></i>'
+        . $esc(__('Showing unread notifications only. Turn on "Show read" to include read notifications.', 'advancednotifier'))
+        . '</div>';
+}
 echo '<form method="post" action="' . $esc($pageUrl($page)) . '"><button class="btn btn-outline-secondary mb-3" name="action" value="read">'
     . $esc(__('Mark all as read', 'advancednotifier')) . '</button>';
 Html::closeForm();
@@ -123,7 +155,7 @@ foreach (array_slice($groups, ($page - 1) * 25, 25) as $events) {
         continue;
     }
     $name = (string)($item->fields['name'] ?? $row['title']);
-    $entity = Dropdown::getDropdownName('glpi_entities', (int)($item->fields['entities_id'] ?? 0));
+    $entity = $entityHtml((int)($item->fields['entities_id'] ?? 0));
     $requesters = $item instanceof CommonITILObject ? $item->getUsers(CommonITILActor::REQUESTER) : [];
     $requesterNames = [];
     foreach ($requesters as $requester) {
@@ -138,8 +170,11 @@ foreach (array_slice($groups, ($page - 1) * 25, 25) as $events) {
     echo '<tr><td><a href="' . $esc($item::getFormURLWithID($row['items_id'], false)) . '">' . $esc($name) . '</a></td>';
     foreach ([$row['items_id'], Html::convDateTime(date('Y-m-d H:i:s', $row['created_ts'])),
         $item instanceof CommonITILObject ? $item::getStatus((int)$item->fields['status']) : '',
-        $item instanceof CommonITILObject ? $item::getPriorityName((int)$item->fields['priority']) : '',
-        $entity, implode(', ', $requesterNames), $item::getTypeName(1), $row['actor_name'],
+        $item instanceof CommonITILObject ? $item::getPriorityName((int)$item->fields['priority']) : ''] as $cell) {
+        echo '<td>' . $esc($cell) . '</td>';
+    }
+    echo '<td>' . $entity . '</td>';
+    foreach ([implode(', ', $requesterNames), $item::getTypeName(1), $row['actor_name'],
         Notification::getEventLabel($row['event']), $detail] as $cell) {
         echo '<td>' . $esc($cell) . '</td>';
     }

@@ -5,6 +5,7 @@
 use GlpiPlugin\Advancednotifier\Config as NotifierConfig;
 use GlpiPlugin\Advancednotifier\Notification;
 use GlpiPlugin\Advancednotifier\Outbox;
+use GlpiPlugin\Advancednotifier\ReplyTracker;
 
 function plugin_advancednotifier_install(): bool
 {
@@ -131,6 +132,7 @@ function plugin_advancednotifier_install(): bool
     GlpiPlugin\Advancednotifier\Note::ensureSchema();
     GlpiPlugin\Advancednotifier\EntityDefaults::ensureSchema();
     Outbox::install();
+    ReplyTracker::install();
 
     // Drop legacy RBAC artefacts from earlier versions.
     if ($DB->tableExists('glpi_plugin_advancednotifier_profiles')) {
@@ -183,6 +185,7 @@ function plugin_advancednotifier_uninstall(): bool
         'glpi_plugin_advancednotifier_profiles', // legacy
         Outbox::TABLE,
         Outbox::DIAGNOSTICS,
+        ReplyTracker::TABLE,
     ];
 
     foreach ($tables as $table) {

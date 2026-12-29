@@ -43,6 +43,7 @@ unrecorded unassigned tickets are surfaced for up to seven days (100 at a time).
 
 - **Personal task list** — a checklist tab for the things that are not tickets: "call Henk at 15:00". Optional reminder time, overdue tasks go red and count into the badge, and a desktop alert fires the minute one comes due
 - **Full ITIL coverage** — Ticket, Change, Problem and Project task: created, assigned, commented, task added, status changed, updated, solution proposed, approval requested and answered. Group assignments and group validators fan out to every member
+- **Unread reply marker** — ticket lists show the title in bold with a small dot when the other party replied since you last opened the ticket: requesters/observers for technician replies, and assigned technicians (direct or via group) for requester/observer replies. Opening the ticket clears it; replies from other technicians do not mark the ticket for technicians. Marked tickets are shown first in the visible list without changing the saved view or sort
 - **@-mentions** — naming someone in a followup, task, solution or description notifies them even when they are not an actor on the item. Understands GLPI's native rich-text mentions and plain `@login`
 - **Deadline warnings** — a cron task warns assignees before `time to resolve` lands, and again once it is breached
 - **Quick actions** — assign the item to yourself, change its status or post a short reply without leaving the page

@@ -349,7 +349,10 @@ class Notification extends CommonDBTM
             $channels = [];
             $off      = [];
             foreach (self::CHANNELS as $channel) {
-                $key = 'notify_' . $slug . '_' . $channel;
+                // Unassigned tickets are the entity-wide "new" queue; the
+                // "New in my entities" toggle controls both channels.
+                $key = 'notify_' . $slug . '_'
+                    . ($channel === self::CHANNEL_NEW ? self::CHANNEL_ENTITY : $channel);
                 if (!array_key_exists($key, $prefs)) {
                     continue;
                 }
@@ -1730,9 +1733,11 @@ class Notification extends CommonDBTM
     private static function recentUnassigned(int $users_id, string $search = '', string $type = '', string $queue = '', array $filters = [], int $onlyId = 0): array
     {
         global $DB;
+        $prefs = self::getPreferences($users_id);
         if (!in_array($type, ['', 'Ticket'], true) || !in_array($queue, ['', 'new'], true)
             || $users_id !== (int)Session::getLoginUserID() || !self::canSeeNewTickets()
-            || !self::getPreferences($users_id)['notify_event_created'] || !Config::isEventEnabled(self::EVENT_CREATED)) {
+            || empty($prefs['notify_ticket_entity'])
+            || !$prefs['notify_event_created'] || !Config::isEventEnabled(self::EVENT_CREATED)) {
             return [];
         }
         $table = self::getTable();
@@ -1950,7 +1955,17 @@ class Notification extends CommonDBTM
         $raw = array_merge(self::visibleRows($users_id, $where, $offset + $limit, true),
             self::recentUnassigned($users_id, $search, $type, $queue, $filters));
         usort($raw, static fn(array $a, array $b): int => [(int)$b['created_ts'], (int)$b['id']] <=> [(int)$a['created_ts'], (int)$a['id']]);
+        $caps = [];
         foreach (array_slice($raw, $offset, $limit) as $row) {
+            $key = $row['itemtype'] . ':' . (int)$row['items_id'];
+            if (!isset($caps[$key])) {
+                $item = QuickAction::supports($row['itemtype']) ? new $row['itemtype']() : null;
+                if ($item instanceof CommonDBTM && $item->getFromDB((int)$row['items_id'])) {
+                    $caps[$key] = QuickAction::capabilities($item);
+                } else {
+                    $caps[$key] = ['can_update' => false, 'can_take' => false, 'can_followup' => false];
+                }
+            }
             $rows[] = [
                 'id'         => (int)$row['id'],
                 'itemtype'   => $row['itemtype'],
@@ -1966,6 +1981,9 @@ class Notification extends CommonDBTM
                 'actor_avatar' => self::actorAvatarUrl($row),
                 // Epoch: browser and database need not share a timezone.
                 'created_ts' => (int)($row['created_ts'] ?? 0),
+                'can_update'   => $caps[$key]['can_update'],
+                'can_take'     => $caps[$key]['can_take'],
+                'can_followup' => $caps[$key]['can_followup'],
             ];
             if (!empty($filters['details'])) {
                 $last = array_key_last($rows);
@@ -2250,6 +2268,10 @@ class Notification extends CommonDBTM
             return;
         }
 
+        // Ticket-list reply markers clear on open regardless of the bell's
+        // read-on-open preference.
+        ReplyTracker::markSeenForItem($item);
+
         $users_id = (int)Session::getLoginUserID();
         if ($users_id <= 0 || !self::getPreferences($users_id)['read_on_open']) {
             return;
@@ -2286,6 +2308,9 @@ class Notification extends CommonDBTM
             ['source_itemtype' => $type, 'source_items_id' => $id],
         ]]);
         Outbox::discard($type, $id);
+        if ($type === 'Ticket') {
+            ReplyTracker::cleanupForTicket($id);
+        }
 
         foreach (self::itilLinkMap() as $parentType => $map) {
             if (!in_array($item::getTable(), [$map['users'], $map['groups']], true)) {
@@ -2320,6 +2345,7 @@ class Notification extends CommonDBTM
         }
         $DB->update(self::getTable(), ['actor_users_id' => 0], ['actor_users_id' => $id]);
         Outbox::discardPendingFor('actor_users_id', $id);
+        ReplyTracker::cleanupForUser($id);
     }
 
     public static function cleanForGroup(CommonDBTM $group): void

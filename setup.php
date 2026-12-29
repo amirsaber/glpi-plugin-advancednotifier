@@ -33,7 +33,7 @@ use Glpi\Plugin\Hooks;
 use GlpiPlugin\Advancednotifier\Config as NotifierConfig;
 use GlpiPlugin\Advancednotifier\Notification;
 
-define('PLUGIN_ADVANCEDNOTIFIER_VERSION', '1.2.1');
+define('PLUGIN_ADVANCEDNOTIFIER_VERSION', '1.2.2');
 define('PLUGIN_ADVANCEDNOTIFIER_MIN_GLPI', '10.0.0');
 define('PLUGIN_ADVANCEDNOTIFIER_MAX_GLPI', '11.99.99');
 

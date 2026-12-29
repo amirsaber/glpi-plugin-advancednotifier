@@ -114,6 +114,15 @@ class Ticket extends CommonITILObject
     const READASSIGN = 2048;
     const OWN = 32768;
 
+    public function getFromDB($id): bool
+    {
+        if (in_array((int)$id, [42, 43], true)) {
+            $this->fields = ['id' => (int)$id, 'entities_id' => 7, 'status' => self::INCOMING];
+            return true;
+        }
+        return false;
+    }
+
     public function can($id, $right): bool
     {
         $this->fields = ['id' => $id, 'entities_id' => 7, 'status' => self::INCOMING];
@@ -140,6 +149,10 @@ class ProjectTask extends CommonDBTM
 
 class ITILFollowup extends CommonDBTM
 {
+    public function can($id, $right, $input = []): bool
+    {
+        return $right === CREATE && ($input['itemtype'] ?? '') === 'Ticket';
+    }
 }
 
 class CronTask
@@ -289,6 +302,22 @@ class FakeDB
         return true;
     }
 
+    public function doQueryOrDie(string $sql, string $error = ''): bool
+    {
+        $this->rawQueries[] = $sql;
+        return true;
+    }
+
+    public function fetchAssoc($result)
+    {
+        return false;
+    }
+
+    public function error(): string
+    {
+        return '';
+    }
+
     public function tableExists(string $table): bool
     {
         return in_array($table, $this->tables, true);
@@ -352,6 +381,19 @@ class FakeDB
     public function inTransaction(): bool
     {
         return false;
+    }
+}
+
+class DBConnection
+{
+    public static function getDefaultCharset(): string
+    {
+        return 'utf8mb4';
+    }
+
+    public static function getDefaultCollation(): string
+    {
+        return 'utf8mb4_unicode_ci';
     }
 }
 

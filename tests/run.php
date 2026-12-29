@@ -19,6 +19,7 @@ use GlpiPlugin\Advancednotifier\Mention;
 use GlpiPlugin\Advancednotifier\Note;
 use GlpiPlugin\Advancednotifier\Notification;
 use GlpiPlugin\Advancednotifier\QuickAction;
+use GlpiPlugin\Advancednotifier\ReplyTracker;
 use GlpiPlugin\Advancednotifier\Text;
 
 $passed = 0;
@@ -245,11 +246,24 @@ checkTrue('project tasks have no entity channel', !isset($defaults['notify_proje
 resetStatic(Notification::class, 'prefsCache', []);
 $filter = (string)(new ReflectionMethod(Notification::class, 'prefFilterExpression'))->invoke(null, 1);
 checkTrue(
-    'default filter hides only the entity channel for tickets',
-    str_contains($filter, "`itemtype` = 'Ticket' AND `glpi_plugin_advancednotifier_notifications`.`channel` IN ('entity')")
+    'default filter hides entity and unassigned-new channels for tickets',
+    str_contains($filter, "`itemtype` = 'Ticket' AND `glpi_plugin_advancednotifier_notifications`.`channel` IN ('entity', 'new')")
 );
 checkTrue('default filter leaves project tasks alone', !str_contains($filter, 'ProjectTask'));
 checkTrue('mentions escape the channel filter', str_contains($filter, "NOT IN ('mention', 'deadline')"));
+
+$prefTableName = 'glpi_plugin_advancednotifier_preferences';
+$DB->tables[] = $prefTableName;
+$DB->fixtures[$prefTableName] = [['users_id' => 1, 'notify_ticket_entity' => 1]];
+Notification::flushPreferencesCache();
+$filterOn = (string)(new ReflectionMethod(Notification::class, 'prefFilterExpression'))->invoke(null, 1);
+check(
+    'enabling new in my entities shows ticket entity and unassigned-new rows',
+    str_contains($filterOn, "`itemtype` = 'Ticket'"),
+    false
+);
+unset($DB->fixtures[$prefTableName]);
+Notification::flushPreferencesCache();
 
 $table = Notification::getTable();
 Notification::getForUser(1, 25, 0, 'VPN', 'mention', true);
@@ -468,6 +482,40 @@ check(
     90
 );
 
+// ---------------------------------------------------------------- ReplyTracker
+
+group('ReplyTracker');
+
+check('stores reply views per user and ticket', ReplyTracker::getTable(), 'glpi_plugin_advancednotifier_ticket_views');
+check('reply highlighting is on by default', NotifierConfig::getDefaults()['reply_bold_enabled'], 1);
+checkTrue('requester is highlighted by a technician reply', ReplyTracker::decideUnread(true, false, false));
+checkTrue('requester is not highlighted by another requester', !ReplyTracker::decideUnread(true, false, true));
+checkTrue('assigned technician is highlighted by a requester/observer reply', ReplyTracker::decideUnread(false, true, true));
+checkTrue('assigned technician is not highlighted by another technician', !ReplyTracker::decideUnread(false, true, false));
+checkTrue(
+    'a viewer who is both requester and assignee is highlighted either way',
+    ReplyTracker::decideUnread(true, true, true) && ReplyTracker::decideUnread(true, true, false)
+);
+checkTrue(
+    'unrelated viewers are never highlighted',
+    !ReplyTracker::decideUnread(false, false, true) && !ReplyTracker::decideUnread(false, false, false)
+);
+
+Config::$store = ['plugin:advancednotifier' => ['reply_bold_enabled' => 0]];
+resetStatic(NotifierConfig::class, 'cache', null);
+$DB->queries = [];
+check('disabled reply highlighting returns nothing', ReplyTracker::getUnreadTicketIds(7, [42]), []);
+check('disabled reply highlighting performs no lookup', $DB->queries, []);
+
+Config::$store = [];
+resetStatic(NotifierConfig::class, 'cache', null);
+
+$change = new Change();
+$change->fields['id'] = 5;
+$beforeRaw = count($DB->rawQueries);
+ReplyTracker::markSeenForItem($change);
+check('opening a change does not touch ticket reply views', count($DB->rawQueries), $beforeRaw);
+
 // ---------------------------------------------------------------- QuickAction
 
 group('QuickAction');
@@ -500,6 +548,16 @@ check(
     'rejects a non-positive id',
     QuickAction::loadWritable('Ticket', 0),
     'bad_request'
+);
+
+$readable = QuickAction::loadReadable('Ticket', 42);
+checkTrue('loads a readable item without requiring update', $readable instanceof Ticket);
+check('loadReadable rejects an item the user cannot see', QuickAction::loadReadable('Ticket', 43), 'forbidden');
+check('loadWritable still requires update on the ticket', QuickAction::loadWritable('Ticket', 42), 'forbidden');
+check(
+    'capabilities allow a requester followup without ticket update',
+    QuickAction::capabilities($readable),
+    ['can_update' => false, 'can_take' => false, 'can_followup' => true]
 );
 
 // ---------------------------------------------------------------- Endpoint

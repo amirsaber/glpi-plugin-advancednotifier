@@ -34,6 +34,7 @@ class Config
             'list_limit'            => 25,
             'helpdesk_enabled'      => 1,
             'mentions_enabled'      => 1,
+            'reply_bold_enabled'    => 1,
             'quick_actions_enabled' => 1,
             'snooze_enabled'        => 1,
             'entity_watch_enabled'  => 1,
@@ -154,6 +155,7 @@ class Config
     public static function uninstall(): void
     {
         GlpiConfig::deleteConfigurationValues(self::CONTEXT, array_keys(self::getDefaults()));
+        GlpiConfig::deleteConfigurationValues(self::CONTEXT, [ReplyTracker::BASELINE_KEY]);
         self::$cache = null;
     }
 
@@ -242,6 +244,13 @@ class Config
             __('Enable @-mentions', 'advancednotifier'),
             $cfg['mentions_enabled'],
             __('Naming a user in a followup, task or solution notifies them even when they are not an actor on the item.', 'advancednotifier')
+        );
+
+        self::boolRow(
+            'reply_bold_enabled',
+            __('Highlight ticket titles with new replies', 'advancednotifier'),
+            $cfg['reply_bold_enabled'],
+            __('Show the ticket title in bold with a small dot in ticket lists when the other party (requester/observer or assigned technician) replies after you last opened the ticket.', 'advancednotifier')
         );
 
         self::boolRow(

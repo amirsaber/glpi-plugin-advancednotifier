@@ -60,7 +60,7 @@ class QuickAction
     }
 
     /** @return CommonDBTM|string the item, or an error slug */
-    public static function loadWritable(string $itemtype, int $items_id)
+    public static function loadReadable(string $itemtype, int $items_id)
     {
         if (!self::supports($itemtype)) {
             return 'unsupported_itemtype';
@@ -76,11 +76,61 @@ class QuickAction
         if (!empty($item->fields['is_deleted'])) {
             return 'not_found';
         }
+        if (!$item->can($items_id, READ)) {
+            return 'forbidden';
+        }
+
+        return $item;
+    }
+
+    /** @return CommonDBTM|string the item, or an error slug */
+    public static function loadWritable(string $itemtype, int $items_id)
+    {
+        $item = self::loadReadable($itemtype, $items_id);
+        if (is_string($item)) {
+            return $item;
+        }
         if (!$item->can($items_id, UPDATE)) {
             return 'forbidden';
         }
 
         return $item;
+    }
+
+    /**
+     * Per-item UI hints for the bell. They are only used to hide actions the
+     * user cannot take; the endpoint always re-checks every action.
+     *
+     * @return array{can_update: bool, can_take: bool, can_followup: bool}
+     */
+    public static function capabilities(CommonDBTM $item): array
+    {
+        $caps = ['can_update' => false, 'can_take' => false, 'can_followup' => false];
+        $itemtype = $item::getType();
+        $items_id = (int)($item->fields['id'] ?? 0);
+
+        if (
+            !self::supports($itemtype)
+            || $items_id <= 0
+            || !empty($item->fields['is_deleted'])
+            || !$item->can($items_id, READ)
+        ) {
+            return $caps;
+        }
+
+        $caps['can_update'] = $item->can($items_id, UPDATE);
+        $caps['can_take'] = $caps['can_update']
+            && (!method_exists($item, 'canAssign') || $item->canAssign());
+
+        $followup = new ITILFollowup();
+        $input = [
+            'itemtype' => $itemtype,
+            'items_id' => $items_id,
+            'content'  => '',
+        ];
+        $caps['can_followup'] = $followup->can(-1, CREATE, $input);
+
+        return $caps;
     }
 
     public static function take(CommonDBTM $item): array
