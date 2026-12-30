@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.4]
+
+- System-generated notifications (cron tasks such as auto-close, inventory and deadline scans) now resolve their actor as **System** instead of leaking the logged-in user from a web-cron session.
+- Notifications without a human actor display as **System** in the bell and on the full notifications page.
+
 ## [1.2.3]
 
 - Deadline warnings now skip **Pending / Waiting** tickets, because pending pauses the SLA and defers the resolution deadline.

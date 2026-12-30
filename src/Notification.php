@@ -468,7 +468,7 @@ class Notification extends CommonDBTM
         $relevant = array_intersect($updates, $watchedFields);
 
         $targets = self::collectActorsForItil($item);
-        unset($targets[(int)Session::getLoginUserID()]);
+        unset($targets[self::currentActorId()]);
 
         $base = self::baseFor($item, $type, $id);
 
@@ -487,7 +487,7 @@ class Notification extends CommonDBTM
             if ($type === 'Ticket' && self::isUnassignedTicket($item)) {
                 $new = self::entityTechnicians((int)$base['entities_id']);
                 $new = array_diff_key($new, $targets, $mentioned);
-                unset($new[(int)Session::getLoginUserID()]);
+                unset($new[self::currentActorId()]);
                 self::dispatch($new, $base + [
                     'event' => self::EVENT_CREATED,
                     'message' => __('New unassigned ticket', 'advancednotifier'),
@@ -497,7 +497,7 @@ class Notification extends CommonDBTM
                 $watchers = self::collectEntityWatchers($type, (int)$base['entities_id']);
                 $targets += self::otherTechnicians($base, $targets + $mentioned + $watchers);
             }
-            unset($watchers[(int)Session::getLoginUserID()]);
+            unset($watchers[self::currentActorId()]);
             $watchers = array_diff_key($watchers, $mentioned);
 
             // Someone in both sets gets the channel they have switched on,
@@ -556,6 +556,22 @@ class Notification extends CommonDBTM
             && !in_array((int)$item->fields['status'], [Ticket::SOLVED, Ticket::CLOSED], true);
     }
 
+    /**
+     * The acting human user id, or 0 for GLPI cron/inventory contexts.
+     *
+     * getLoginUserID() defaults to forcing a human id, which can leak the
+     * logged-in user who triggered web cron into background actions. The
+     * non-forced variant exposes GLPI's string cron/inventory marker.
+     */
+    private static function currentActorId(): int
+    {
+        $uid = Session::getLoginUserID(false);
+        if (is_int($uid)) {
+            return $uid > 0 ? $uid : 0;
+        }
+        return is_string($uid) && ctype_digit($uid) ? (int)$uid : 0;
+    }
+
     private static function entityTechnicians(int $entity): array
     {
         return array_fill_keys(self::usersWithRightInEntity('ticket', Ticket::READALL, $entity), self::CHANNEL_NEW);
@@ -572,7 +588,7 @@ class Notification extends CommonDBTM
             return [];
         }
         $candidates = self::usersWithRightInEntity('ticket', Ticket::STEAL, (int)$base['entities_id']);
-        unset($candidates[(int)Session::getLoginUserID()]);
+        unset($candidates[self::currentActorId()]);
         $candidates = array_diff_key($candidates, $existing);
         if (!$candidates) {
             return [];
@@ -605,7 +621,7 @@ class Notification extends CommonDBTM
         $targets = self::collectActorsForItil($item)
             + self::collectEntityWatchers('Ticket', $entity)
             + self::entityTechnicians($entity);
-        unset($targets[(int)Session::getLoginUserID()]);
+        unset($targets[self::currentActorId()]);
         self::dispatch($targets, $base + ['event' => self::EVENT_TRANSFERRED, 'message' => __('Ticket transferred to your entity', 'advancednotifier')]);
     }
 
@@ -616,7 +632,7 @@ class Notification extends CommonDBTM
 
         // ProjectTask uses its own team junction, not the ITIL actor pattern.
         $targets = self::collectProjectTaskMembers($id);
-        unset($targets[(int)Session::getLoginUserID()]);
+        unset($targets[self::currentActorId()]);
 
         $base = self::baseFor($item, 'ProjectTask', $id);
 
@@ -660,7 +676,7 @@ class Notification extends CommonDBTM
         $base = self::baseFor($parent, $parent::getType(), (int)$parent->fields['id'], $item);
 
         $targets = self::collectActorsForItil($parent);
-        unset($targets[(int)Session::getLoginUserID()]);
+        unset($targets[self::currentActorId()]);
 
         $private = self::privateAudience($item, (int)$base['entities_id']);
         if ($private !== null) {
@@ -713,7 +729,7 @@ class Notification extends CommonDBTM
             $targets[(int)$item->fields['users_id_tech']] = 'direct';
         }
 
-        unset($targets[(int)Session::getLoginUserID()]);
+        unset($targets[self::currentActorId()]);
 
         $private = self::privateAudience($item, (int)$base['entities_id']);
         if ($private !== null) {
@@ -750,7 +766,7 @@ class Notification extends CommonDBTM
                 return;
             }
             $targets = self::collectAssignedActorsForItil($parent);
-            unset($targets[(int)Session::getLoginUserID()]);
+            unset($targets[self::currentActorId()]);
             if ($targets) {
                 self::dispatch($targets, $base + [
                     'event'   => self::EVENT_SOLUTION_REFUSED,
@@ -761,7 +777,7 @@ class Notification extends CommonDBTM
         }
 
         $targets = self::collectActorsForItil($parent);
-        unset($targets[(int)Session::getLoginUserID()]);
+        unset($targets[self::currentActorId()]);
 
         $mentioned = self::dispatchMentions($item, $base, $targets);
         $targets   = array_diff_key($targets, $mentioned);
@@ -820,7 +836,7 @@ class Notification extends CommonDBTM
         }
 
         $isCreate = empty($item->updates ?? []);
-        $actor    = (int)Session::getLoginUserID();
+        $actor    = self::currentActorId();
         $base     = self::baseFor($parent, $parentType, $parentId, $item);
 
         if ($isCreate) {
@@ -897,7 +913,7 @@ class Notification extends CommonDBTM
             return;
         }
 
-        if ($targetUser === (int)Session::getLoginUserID()) {
+        if ($targetUser === self::currentActorId()) {
             return;
         }
 
@@ -931,7 +947,7 @@ class Notification extends CommonDBTM
             return;
         }
 
-        $actor   = (int)Session::getLoginUserID();
+        $actor   = self::currentActorId();
         $targets = [];
         foreach (self::membersOfGroups([$groupId]) as $uid) {
             if ($uid !== $actor) {
@@ -965,7 +981,7 @@ class Notification extends CommonDBTM
             return;
         }
 
-        $actor   = (int)Session::getLoginUserID();
+        $actor   = self::currentActorId();
         $targets = [];
 
         if ($memberType === 'User') {
@@ -1015,7 +1031,7 @@ class Notification extends CommonDBTM
             return [];
         }
 
-        $actor   = (int)Session::getLoginUserID();
+        $actor   = self::currentActorId();
         $targets = [];
         foreach (Mention::extract($content) as $uid) {
             if ($uid > 0 && $uid !== $actor) {
@@ -1437,7 +1453,7 @@ class Notification extends CommonDBTM
         }
 
         self::ensureNotificationsSchema();
-        $payload['actor_users_id'] = $payload['actor_users_id'] ?? (int)Session::getLoginUserID();
+        $payload['actor_users_id'] = $payload['actor_users_id'] ?? self::currentActorId();
         $payload['delivery_key'] = $payload['delivery_key'] ?? hash('sha256', serialize([
             $itemtype, $items_id, $event, $payload['actor_users_id'], $payload['entities_id'] ?? 0,
             $payload['source_itemtype'] ?? '', $payload['source_items_id'] ?? 0,
@@ -1966,6 +1982,7 @@ class Notification extends CommonDBTM
                     $caps[$key] = ['can_update' => false, 'can_take' => false, 'can_followup' => false];
                 }
             }
+            $isSystem = (int)($row['actor_users_id'] ?? 0) === 0;
             $rows[] = [
                 'id'         => (int)$row['id'],
                 'itemtype'   => $row['itemtype'],
@@ -1977,8 +1994,9 @@ class Notification extends CommonDBTM
                 'is_read'    => (bool)$row['is_read'],
                 'channel'    => $row['channel'],
                 'category'   => self::category($row, $users_id),
-                'actor_name'   => $row['event'] === self::EVENT_DEADLINE ? '' : self::formatActorName($row),
-                'actor_avatar' => $row['event'] === self::EVENT_DEADLINE ? '' : self::actorAvatarUrl($row),
+                'actor_name'   => $isSystem ? '' : self::formatActorName($row),
+                'actor_avatar' => $isSystem ? '' : self::actorAvatarUrl($row),
+                'is_system'    => $isSystem,
                 // Epoch: browser and database need not share a timezone.
                 'created_ts' => (int)($row['created_ts'] ?? 0),
                 'can_update'   => $caps[$key]['can_update'],

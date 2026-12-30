@@ -574,6 +574,19 @@ check(
     [CommonITILObject::SOLVED, CommonITILObject::CLOSED, CommonITILObject::WAITING]
 );
 
+// ---------------------------------------------------------------- System actor
+
+group('System actor');
+
+$currentActor = new ReflectionMethod(Notification::class, 'currentActorId');
+$currentActor->setAccessible(true);
+check('a logged-in user remains the notification actor', $currentActor->invoke(null), Session::$userId);
+Session::$cronUser = 'cron_closeticket';
+check('a cron marker resolves to the system actor', $currentActor->invoke(null), 0);
+Session::$cronUser = 'inventory';
+check('an inventory marker resolves to the system actor', $currentActor->invoke(null), 0);
+Session::$cronUser = null;
+
 // ---------------------------------------------------------------- Endpoint
 
 group('Endpoint');

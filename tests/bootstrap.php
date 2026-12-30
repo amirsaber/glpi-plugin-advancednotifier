@@ -172,9 +172,13 @@ class Session
 {
     public static $userId = 7;
     public static $allowSteal = false;
+    public static $cronUser = null;
 
     public static function getLoginUserID($force = true)
     {
+        if (!$force && self::$cronUser !== null) {
+            return self::$cronUser;
+        }
         return self::$userId;
     }
 
