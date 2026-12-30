@@ -33,6 +33,7 @@ Advanced Notifier keeps the full Notifier feature set (mentions, deadline warnin
 - **Current-page priority for replied tickets** — marked tickets move to the top of the visible page without changing the user's saved view or sort, and return to their normal position once opened.
 - **Requester quick replies** — a requester can post a quick followup from the bell without holding ticket-update rights. Each action checks its own GLPI right, and unavailable assign/status controls are hidden.
 - **Durable delivery** — optional queued delivery via `NotifierWorker` with retries and leases, delivery diagnostics, separate retention settings, and read-time access checks for the ticket and private source.
+- **Upstream bug fixes** — deadline warnings skip **Pending / Waiting** tickets (pending pauses the SLA), and cron / inventory-generated notifications are attributed to **System** instead of leaking the logged-in user from a web-cron session.
 - **Notifications page polish** — an explicit notice when the page is showing unread notifications only, plus a clean truncated entity breadcrumb with the full path in its tooltip.
 
 ### Compared with upstream
@@ -42,6 +43,7 @@ Advanced Notifier keeps the full Notifier feature set (mentions, deadline warnin
 | Mentions, deadline warnings, personal notes, snooze, reminders, movable bell, entity watch, desktop alerts, per-event preferences, admin configuration | ✓ | — | ✓ |
 | Ticket queues, full notifications page, unassigned ticket / refused solution / entity transfer alerts, "Others" queue, per-queue sounds | — | ✓ | ✓ |
 | New-reply highlight, current-page priority, requester quick reply, durable outbox, read-time access checks, unread notice & entity breadcrumb | — | — | ✓ |
+| Deadline exclusion for pending/waiting tickets and System attribution for cron/inventory notifications | — | — | ✓ |
 
 ## Features
 
